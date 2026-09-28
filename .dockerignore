@@ -1,0 +1,11 @@
+.git
+.data
+.idea
+.vscode
+.agents
+.codex
+target
+text.txt
+*.log
+.env
+.env.*
