@@ -5,6 +5,7 @@ import com.devSuperior.DSCommerci.entities.Role;
 import com.devSuperior.DSCommerci.entities.User;
 import com.devSuperior.DSCommerci.projections.UserDetailsProjection;
 import com.devSuperior.DSCommerci.repositories.UserRepository;
+import com.devSuperior.DSCommerci.util.CustomUserUtil;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
@@ -22,6 +23,9 @@ public class UserService implements UserDetailsService {
 
     @Autowired
     private UserRepository repository;
+
+    @Autowired
+    private CustomUserUtil customUserUtil;
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
@@ -43,9 +47,7 @@ public class UserService implements UserDetailsService {
 
     protected User authenticated() {
         try {
-            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-            Jwt jwtPrincipal = (Jwt) authentication.getPrincipal();
-            String username = jwtPrincipal.getClaim("username");
+            String username = customUserUtil.getLoggedUserName();
 
             return repository.findByEmail(username).get();
         } catch (Exception e) {

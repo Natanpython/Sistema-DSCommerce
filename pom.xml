@@ -105,6 +105,41 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.14</version>
+                <configuration>
+                    <excludes>
+                        <exclude>com/devSuperior/DSCommerci/DsCommerciApplication.class</exclude>
+                        <exclude>com/devSuperior/DSCommerci/config/**</exclude>
+                        <exclude>com/devSuperior/DSCommerci/entities/**</exclude>
+                        <exclude>com/devSuperior/DSCommerci/dto/**</exclude>
+                        <exclude>com/devSuperior/DSCommerci/util/**</exclude>
+                        <exclude>com/devSuperior/DSCommerci/controller/handlers/**</exclude>
+                        <exclude>com/devSuperior/DSCommerci/services/exceptions/**</exclude>
+                    </excludes>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>jacoco-report</id>
+                        <phase>prepare-package</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>target/jacoco-report</outputDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
         </plugins>
     </build>
     <repositories>

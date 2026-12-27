@@ -1,208 +1,189 @@
 # Sistema DSCommerce
 
-API REST de e-commerce desenvolvida em Java com Spring Boot. O projeto reúne
-catálogo de produtos, categorias, criação e consulta de pedidos e autenticação
-com JWT, com permissões para clientes e administradores.
+Aplicação de e-commerce para tecnologia, com API REST em Java/Spring Boot e uma loja em Next.js. O front consulta o catálogo, mantém a sessão no servidor e encaminha pedidos à API. O painel administrativo permite gerenciar produtos e consultar os pedidos registrados.
 
-## Funcionalidades
+**API pública:** [sistema-dscommerce-production.up.railway.app](https://sistema-dscommerce-production.up.railway.app). A loja em Next.js está na pasta `front end`; o site da Netlify ainda precisa ser publicado e então pode ser ligado a este repositório.
 
-- Consulta de produtos com paginação e filtro por nome.
-- Cadastro, atualização e exclusão de produtos por administradores.
-- Listagem de categorias.
-- Criação de pedidos por clientes.
-- Consulta de pedidos com controle de acesso.
-- Consulta dos dados do usuário autenticado.
-- Validação de dados e tratamento de erros da API.
+## O que o projeto faz
+
+- Mostra produtos e categorias com busca, ordenação e paginação.
+- Permite que clientes entrem, mantenham um carrinho e registrem pedidos.
+- Permite que administradores cadastrem, editem e excluam produtos.
+- Lista os pedidos para administradores, com filtro por situação e detalhes de itens e pagamento registrado.
+- Protege a API com Spring Security, permissões e tokens JWT.
+- Oferece a loja responsiva em português e fluxo autenticado pelo servidor do Next.js.
+
+## Contas de demonstração
+
+Estas contas de exemplo são inseridas por `src/main/resources/import.sql` e podem ser usadas localmente quando o banco está semeado. O projeto também as disponibilizou no Railway.
+
+| Perfil | E-mail | Senha |
+| --- | --- | --- |
+| Cliente | `maria@gmail.com` | `123456` |
+| Administrador | `alex@gmail.com` | `123456` |
+
+As contas são públicas e a conta administrativa permite alterar o catálogo e excluir produtos. São para avaliação do projeto com dados de demonstração. Não reutilize essas credenciais nem conecte a demonstração a dados privados. Para oferecer o portfólio publicamente, substitua ou desative as contas compartilhadas.
 
 ## Tecnologias
 
-| Tecnologia | Uso |
+| Área | Tecnologias |
 | --- | --- |
-| Java 21 | Versão definida para compilação e CI |
-| Spring Boot `4.1.1-SNAPSHOT` | Base da aplicação |
-| Spring Web MVC | Endpoints REST |
-| Spring Data JPA / Hibernate | Persistência e mapeamento de entidades |
-| Spring Security / OAuth2 Authorization Server | Autenticação, JWT e autorização |
-| H2 | Banco em memória no perfil `test` |
-| Maven Wrapper | Build e execução sem instalação manual do Maven |
-| JUnit / Spring Boot Test | Testes da aplicação |
-| Node.js 24 | Validação do padrão de commits e títulos de PR |
-| GitHub Actions | Integração contínua |
+| Back-end | Java 21, Spring Boot, Spring Web MVC, Spring Security, OAuth2 Authorization Server |
+| Persistência | Spring Data JPA, Hibernate, PostgreSQL; H2 para testes |
+| Front-end | Next.js App Router, React, TypeScript, CSS |
+| Interface | Lucide, fontes DM Sans e Manrope, ilustrações SVG próprias |
+| Testes | JUnit, Spring Boot Test, Playwright e Google Chrome |
+| Build e CI | Maven Wrapper, npm, GitHub Actions |
+| Deploy | Railway para a API e PostgreSQL; Netlify para o front Next.js |
 
-## Executando localmente
+## Executar o back-end
 
-Requisitos: Git e JDK 21, com `JAVA_HOME` configurado. Node.js 24 é necessário
-somente para executar as verificações de mensagens; a API não depende dele.
-Na primeira execução, o Maven Wrapper precisa de acesso à internet para baixar
-o Maven e as dependências.
+Requisitos: JDK 21 e acesso à internet na primeira execução para baixar o Maven e as dependências.
 
-```sh
-git clone https://github.com/Natanpython/Sistema-DSCommerce.git
-cd Sistema-DSCommerce
-```
+No perfil de teste a API usa H2 em memória e o conjunto de dados de demonstração:
 
-No Windows (PowerShell):
+**Windows PowerShell**
 
 ```powershell
-.\mvnw.cmd spring-boot:run
+$env:APP_PROFILE = 'test'
+.\mvnw.cmd -B -ntp spring-boot:run
 ```
 
-No Linux ou macOS:
+**Linux ou macOS**
 
 ```sh
-bash ./mvnw spring-boot:run
+APP_PROFILE=test bash ./mvnw -B -ntp spring-boot:run
 ```
 
-A API fica disponível em `http://localhost:8080`. O perfil padrão é `test`, com
-banco H2 em memória e dados de exemplo de [import.sql](src/main/resources/import.sql).
-Os dados desse banco não persistem após encerrar a aplicação.
+Acesse a loja em `http://localhost:3000` depois de iniciar o front. Para verificar a API isoladamente, consulte `http://localhost:8080/products?name=PC&page=0&size=8`. Os dados H2 são apagados ao encerrar a API.
 
-Exemplo de consulta pública no PowerShell:
+### PostgreSQL e pgAdmin locais
 
-```powershell
-Invoke-RestMethod 'http://localhost:8080/products?name=Phone&page=0&size=10'
-```
-
-No Linux ou macOS:
+O [Docker Compose](docker-compose.yml) inicia PostgreSQL em `localhost:5433` e pgAdmin em `http://localhost:5050`:
 
 ```sh
-curl 'http://localhost:8080/products?name=Phone&page=0&size=10'
+docker compose up -d
 ```
 
-### Console H2
+O pgAdmin usa a conta de demonstração `me@example.com` / `1234567`. Na conexão com o servidor Docker, use `pg-docker` como host e `5432` como porta. O compose cria um banco chamado `mydatabase`.
 
-Com a aplicação em execução no perfil `test`, acesse `http://localhost:8080/h2-console`:
+**A configuração exige atenção:** `application-dev.properties` aponta para `localhost:5433/dscommerci`. O banco do Compose e o perfil dev usam nomes diferentes. Para usar esse perfil, crie o banco `dscommerci` dentro do contêiner (`CREATE DATABASE dscommerci;`) ou ajuste um dos nomes. A senha local do PostgreSQL configurada no Compose e em `application-dev.properties` é `1234567`. Essa senha serve apenas para desenvolvimento.
 
-| Campo | Valor |
-| --- | --- |
-| JDBC URL | `jdbc:h2:mem:testdb` |
-| User Name | `sa` |
-| Password | Deixar em branco |
+O perfil `dev` usa `ddl-auto=none` e não cria as tabelas por você. Para uma avaliação sem configurar o schema PostgreSQL, use o perfil `test` e H2.
 
-### Configuração
+### Variáveis do back-end
 
-As variáveis abaixo são lidas por [application.properties](src/main/resources/application.properties):
-
-| Variável | Padrão | Finalidade |
+| Variável | Desenvolvimento | Produção |
 | --- | --- | --- |
-| `APP_PROFILE` | `test` | Perfil ativo do Spring |
-| `CLIENT_ID` | `myclientid` | Identificação do cliente OAuth2 |
-| `CLIENT_SECRET` | `myclientsecret` | Segredo do cliente OAuth2 para desenvolvimento |
-| `JWT_DURATION` | `86400` | Duração do token em segundos |
-| `CORS_ORIGINS` | `http://localhost:3000,http://localhost:5173` | Origens permitidas, separadas por vírgula |
+| `APP_PROFILE` | `test` para H2 ou `dev` para o PostgreSQL local | `prod` |
+| `DB_URL` | Usa o valor de `application-dev.properties` | URL JDBC, por exemplo `jdbc:postgresql://HOST:PORT/railway` |
+| `DB_USERNAME` / `DB_PASSWORD` | Definidos no perfil dev | Credenciais privadas do serviço PostgreSQL |
+| `CLIENT_ID` / `CLIENT_SECRET` | `myclientid` / `myclientsecret` | Defina valores privados no Railway |
+| `JWT_DURATION` | `86400` segundos | Valor definido pelo serviço |
+| `CORS_ORIGINS` | `http://localhost:3000,http://localhost:5173` | Origem HTTPS do site, se outro cliente chamar o back diretamente |
 
-Exemplo para alterar a duração do token antes de iniciar no PowerShell:
+O front Next.js usa o back por rotas próprias do servidor. Esse caminho passa pelo mesmo domínio do site e não precisa que o navegador atravesse o CORS do Railway. Mantenha a configuração CORS para outros clientes que consumam diretamente a API.
+
+## Executar o front-end
+
+Requisitos: Node.js 22 ou superior, npm e Google Chrome estável instalado para os testes Playwright.
+
+```sh
+cd "front end"
+npm ci
+npm run dev
+```
+
+Abra `http://localhost:3000`. A pasta `front end` é independente e pode ser movida para outro repositório. Copie `.env.example` para `.env.local` para configurar a integração com o Railway. Os valores devem ser definidos no servidor Next.js; as credenciais não usam o prefixo `NEXT_PUBLIC_`.
+
+Os logins estão na tabela acima. Após entrar como `alex@gmail.com`, acesse **Minha conta → Acessar painel administrativo** ou abra `/admin`.
+
+Para build e execução local de produção:
+
+```sh
+npm run build
+npm start
+```
+
+## Painel e pedidos
+
+O painel `/admin` exige `ROLE_ADMIN`, verificado no servidor antes de renderizar a página e novamente em cada rota administrativa. O formulário de produto usa as categorias existentes no back. Produtos ligados a itens de pedidos não podem ser excluídos.
+
+O painel exibe o status de cada pedido (`WAITING_PAYMENT`, `PAID`, `SHIPPED`, `DELIVERED` ou `CANCELED`) e qualquer pagamento persistido. Este projeto não processa pagamentos nem marca pedidos como pagos: não há gateway de pagamento integrado. O status e o registro de pagamento aparecem conforme os dados devolvidos pelo back.
+
+## Endpoints da API
+
+Todos os caminhos são relativos a `http://localhost:8080` ou ao endereço da API no Railway.
+
+| Método | Rota | Permissão |
+| --- | --- | --- |
+| `GET` | `/products?name=&page=&size=&sort=` | Pública |
+| `GET` | `/products/{id}` | Pública |
+| `POST`, `PUT`, `DELETE` | `/products[/{id}]` | Administrador |
+| `GET` | `/categories` | Pública |
+| `POST` | `/oauth2/token` | Cliente OAuth2 e conta de usuário |
+| `GET` | `/users/me` | Cliente ou administrador autenticado |
+| `POST` | `/orders` | Cliente autenticado |
+| `GET` | `/orders/{id}` | Administrador ou proprietário do pedido |
+| `GET` | `/orders?status=&page=&size=` | Administrador autenticado |
+
+O grant personalizado da API recebe `grant_type=password`, `username` e `password` como formulário `application/x-www-form-urlencoded`. As rotas protegidas recebem `Authorization: Bearer <token>`. A listagem de pedidos respeita a ordem mais recente primeiro e aceita filtros pelos valores de status acima.
+
+## Testes
+
+### Back-end
+
+O perfil `test` usa H2, carrega o conjunto de exemplo e não altera o banco no Railway:
 
 ```powershell
-$env:JWT_DURATION = '3600'
-.\mvnw.cmd spring-boot:run
+./mvnw -B -ntp test "-Dspring.profiles.active=test"
 ```
 
-O repositório fornece configuração de banco para o perfil `test`. Outros ambientes
-precisam de configuração própria de persistência e credenciais.
+No Windows, use `.\mvnw.cmd -B -ntp test "-Dspring.profiles.active=test"`. A suíte testa a inicialização, a listagem paginada e filtrada de pedidos, e o CRUD de produtos incluindo permissões de cliente/admin e exclusões bloqueadas por pedidos.
 
-## Endpoints
+### Front-end
 
-Os caminhos abaixo são relativos a `http://localhost:8080`.
-
-| Método | Caminho | Descrição | Acesso |
-| --- | --- | --- | --- |
-| GET | `/products` | Listar produtos; aceita `name`, `page`, `size` e `sort` | Público |
-| GET | `/products/{id}` | Consultar produto | Público |
-| POST | `/products` | Cadastrar produto | Administrador |
-| PUT | `/products/{id}` | Atualizar produto | Administrador |
-| DELETE | `/products/{id}` | Excluir produto | Administrador |
-| GET | `/categories` | Listar categorias | Público |
-| POST | `/orders` | Criar pedido | Cliente |
-| GET | `/orders/{id}` | Consultar pedido | Administrador ou cliente dono do pedido |
-| GET | `/users/me` | Consultar usuário autenticado | Cliente ou administrador |
-| POST | `/oauth2/token` | Obter token | Credenciais do cliente OAuth2 e do usuário |
-
-A autenticação implementa um grant customizado `password`. Para obter um token,
-envie ao endpoint `/oauth2/token` uma requisição `application/x-www-form-urlencoded`
-com `grant_type=password`, `username`, `password` e, opcionalmente, `scope=read write`.
-Autentique o cliente OAuth2 com HTTP Basic usando `CLIENT_ID` e `CLIENT_SECRET`.
-Nas rotas protegidas, envie o token retornado no cabeçalho:
-
-```text
-Authorization: Bearer <access_token>
-```
-
-## Estrutura do projeto
-
-```text
-.github/
-  workflows/ci.yml           # Pipeline de validação e build
-  pull_request_template.md  # Modelo de descrição de PR
-scripts/                    # Validador de mensagens e seus testes
-src/main/java/com/devSuperior/DSCommerci/
-  config/                   # Segurança, OAuth2 e CORS
-  controller/               # Endpoints e tratamento de exceções
-  dto/                      # Objetos de entrada e saída da API
-  entities/                 # Entidades do domínio
-  projections/              # Projeções de consultas
-  repositories/             # Acesso a dados
-  services/                 # Regras de negócio
-src/main/resources/         # Configurações e dados de exemplo
-src/test/                   # Testes Java
-CONTRIBUTING.md              # Convenções e fluxo de contribuição
-pom.xml                     # Dependências e configuração Maven
-```
-
-## Build e testes
-
-No Windows:
-
-```powershell
-.\mvnw.cmd -B -ntp verify
-```
-
-No Linux ou macOS:
+Na pasta `front end`:
 
 ```sh
-bash ./mvnw -B -ntp verify
+npm ci
+npm run build
+npx playwright install --with-deps chrome
+npm run test:e2e
 ```
 
-O comando compila, executa os testes e gera o JAR em
-`target/DSCommerci-0.0.1-SNAPSHOT.jar`. Para executá-lo:
+Os testes iniciam dois servidores Next.js e um back de teste local. Eles exercitam a loja, o login, os pedidos, o painel administrativo, o CRUD, as permissões, os pagamentos exibidos e o layout móvel; não criam, alteram nem excluem dados da demonstração no Railway.
 
-```sh
-java -jar target/DSCommerci-0.0.1-SNAPSHOT.jar
-```
+Para validar ambos os projetos pelo Maven, npm ou CI, o front e o back usam conjuntos de testes separados, cada um com seus próprios dados locais.
 
-Para testar o validador e conferir um título de commit ou PR:
+## Deploy e portfólio
 
-```sh
-node --test scripts/validate-commit.test.mjs
-node scripts/validate-commit.mjs "feat(products): adicionar busca por nome"
-```
+### API no Railway
 
-A suíte Java atual verifica a inicialização do contexto Spring. Os testes do
-validador cobrem mensagens válidas e inválidas, limite de tamanho e leitura de
-arquivos de mensagem e eventos de PR. Testes de regras de negócio devem acompanhar
-a evolução das funcionalidades.
+Conecte o repositório e configure `APP_PROFILE=prod`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `CLIENT_ID`, `CLIENT_SECRET`, `JWT_DURATION` e `CORS_ORIGINS` no serviço. `DB_URL` precisa estar em formato JDBC. O [Dockerfile](Dockerfile) oferece uma imagem Java 21 com build Maven e usa a porta `PORT` do Railway. A produção exige que o PostgreSQL esteja inicializado com o schema e os dados desejados; não envie tabelas ou contas privadas no README.
 
-## Integração contínua e contribuição
+A rota administrativa `GET /orders` faz parte desta versão do back. Faça commit e push em `master` (ou `main`, conforme a branch ligada ao Railway) e aguarde o deploy bem-sucedido antes de usar o filtro e a lista real no painel.
 
-O workflow [CI](.github/workflows/ci.yml) possui dois checks:
+### Loja na Netlify
 
-- **Commit policy:** testa o validador e, nas PRs, verifica o título.
-- **Build and tests:** executa Maven `verify` com Java 21.
+Conecte o repositório na Netlify e use **Base directory** `front end`, **Build command** `npm run build` e **Publish directory** `.next`. Configure `BACKEND_URL`, `OAUTH_CLIENT_ID` e `OAUTH_CLIENT_SECRET` nas variáveis privadas da Netlify; o front precisa ser executado com o adaptador de Next.js, incluindo as rotas de servidor `/api`.
 
-Ele é acionado em abertura e atualização de PRs, inclusive edição de título,
-pushes em `main` e `master`, eventos de fila de merge e execução manual.
+Escolha `natan-commerce` como nome do site, se disponível. Depois da publicação, confirme o domínio fornecido pela Netlify e só então atualize `CORS_ORIGINS` se outros clientes acessarem o back diretamente. A documentação de publicação está no [README do front](<front end/README.md>).
 
-O padrão de mensagem é `tipo(escopo): descrição`, por exemplo:
+### GitHub e integração contínua
+
+A [CI](.github/workflows/ci.yml) verifica as mensagens de commit e o título das PRs, testa o back com Maven e executa o build e os testes Playwright do front. Rode os testes localmente e crie uma PR pela branch principal para exibir os checks junto ao projeto no GitHub.
+
+Commits e títulos de PR seguem Conventional Commits. Consulte [CONTRIBUTING.md](CONTRIBUTING.md) para ver exemplos e o fluxo de merge.
+
+## Estrutura
 
 ```text
-feat(products): adicionar busca por nome
-fix(orders): corrigir cálculo do total
-docs: documentar execução local
+src/main/java/com/devSuperior/DSCommerci/  # API, autenticação e regras de negócio
+src/main/resources/                        # perfis e dados de exemplo
+src/test/                                  # testes de integração Java
+front end/                                 # Next.js, painel e Playwright
+.github/workflows/ci.yml                   # checks de Java, Node.js e Chrome
+Dockerfile                                 # build e execução da API em Java 21
+docker-compose.yml                         # PostgreSQL e pgAdmin para desenvolvimento
 ```
-
-O fluxo previsto usa **Squash and merge** com o título validado da PR. Para impedir
-merges com checks reprovados, configure a proteção da branch no GitHub conforme
-o guia [CONTRIBUTING.md](CONTRIBUTING.md).
-
-O projeto utiliza uma versão `SNAPSHOT` do Spring Boot: a resolução do build depende
-também da disponibilidade do repositório de snapshots configurado no POM.

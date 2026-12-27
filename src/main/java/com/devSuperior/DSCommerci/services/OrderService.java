@@ -8,6 +8,8 @@ import com.devSuperior.DSCommerci.repositories.OrderRepository;
 import com.devSuperior.DSCommerci.repositories.ProductRepository;
 import com.devSuperior.DSCommerci.services.exceptions.ResourceNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +32,14 @@ public class OrderService {
 
     @Autowired
     private AuthService authService;
+
+    @Transactional(readOnly = true)
+    public Page<OrderDTO> findAll(OrderStatus status, Pageable pageable) {
+        Page<Order> orders = status == null
+                ? repository.findAll(pageable)
+                : repository.findByStatus(status, pageable);
+        return orders.map(OrderDTO::new);
+    }
 
 
     //Get puxar por ID
