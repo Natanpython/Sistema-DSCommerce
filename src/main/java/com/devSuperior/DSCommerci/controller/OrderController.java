@@ -23,14 +23,6 @@ public class OrderController {
     @Autowired
     private OrderService service;
 
-    @PreAuthorize("hasRole('ROLE_ADMIN')")
-    @GetMapping
-    public ResponseEntity<Page<OrderDTO>> findAll(
-            @RequestParam(required = false) OrderStatus status,
-            @PageableDefault(size = 12, sort = "moment", direction = Sort.Direction.DESC) Pageable pageable) {
-        return ResponseEntity.ok(service.findAll(status, pageable));
-    }
-
     //Buscar pelo ID
     @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_CLIENT')")
     @GetMapping(value = "/{id}")
@@ -39,7 +31,7 @@ public class OrderController {
         return ResponseEntity.ok(dto);
     }
 
-    //Criando novo registro com Post
+    //Criando registro com Post
     @PreAuthorize("hasRole('ROLE_CLIENT')")
     @PostMapping
     public ResponseEntity<OrderDTO> insert(@Valid @RequestBody OrderDTO dto){

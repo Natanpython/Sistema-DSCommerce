@@ -33,14 +33,6 @@ public class OrderService {
     @Autowired
     private AuthService authService;
 
-    @Transactional(readOnly = true)
-    public Page<OrderDTO> findAll(OrderStatus status, Pageable pageable) {
-        Page<Order> orders = status == null
-                ? repository.findAll(pageable)
-                : repository.findByStatus(status, pageable);
-        return orders.map(OrderDTO::new);
-    }
-
 
     //Get puxar por ID
     @Transactional(readOnly = true)
